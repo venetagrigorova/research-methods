@@ -1,0 +1,25 @@
+bones,method,K,score
+mostly left,PCA,2,0.4166666666666667
+mostly left,Sparse PCA,2,0.4166666666666667
+mostly left,PLS-DA,2,0.5833333333333334
+mostly left,PCA,5,0.4583333333333333
+mostly left,Sparse PCA,5,0.625
+mostly left,PLS-DA,5,0.5416666666666666
+mostly left,PCA,10,0.6666666666666666
+mostly left,Sparse PCA,10,0.7916666666666666
+mostly left,PLS-DA,10,0.4583333333333333
+mostly left,PCA,15,0.7083333333333334
+mostly left,Sparse PCA,15,0.7083333333333334
+mostly left,PLS-DA,15,0.5416666666666666
+mostly right,PCA,2,0.4583333333333333
+mostly right,Sparse PCA,2,0.4583333333333333
+mostly right,PLS-DA,2,0.5
+mostly right,PCA,5,0.5416666666666666
+mostly right,Sparse PCA,5,0.5
+mostly right,PLS-DA,5,0.4583333333333333
+mostly right,PCA,10,0.5416666666666666
+mostly right,Sparse PCA,10,0.5416666666666666
+mostly right,PLS-DA,10,0.5
+mostly right,PCA,15,0.5416666666666666
+mostly right,Sparse PCA,15,0.5416666666666666
+mostly right,PLS-DA,15,0.5
