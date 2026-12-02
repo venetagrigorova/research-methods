@@ -255,13 +255,11 @@ One pattern ran through all steps: the AI tended to add complexity, and we repea
 We first asked the AI for an easy topic within our group theme, and it proposed comparing PCA, t-SNE and UMAP on handwritten digits.
 We then described our own idea more precisely, one linear and two non-linear methods that run live on a laptop with an offline dataset, and the AI picked the same three methods and datasets.
 The more constraints a prompt contained, the more directly usable the answer was.
-\todo{Team member experiences.}
 
 \subsection{Selection of the Systems}\label{sec:ai2}
 The AI suggested PCA as a fast linear baseline and t-SNE and UMAP as the two non-linear methods.
 It named a library for each and proposed Isomap as a fallback in case UMAP could not be installed.
 It also raised fairness issues early, for example keeping the hyperparameters fixed and giving every method the same number of CPU cores.
-\todo{Team member experiences.}
 
 \subsection{Selection of the Criteria}\label{sec:ai3}
 The AI first suggested six possible criteria: runtime, peak memory, trustworthiness, nearest-neighbour accuracy, global structure (Spearman correlation of pairwise distances) and stability across random seeds.
@@ -296,7 +294,6 @@ The first plots only appeared inside the notebook, so we asked the AI to export 
 We replaced variable names such as \texttt{runtime\_s} with plain titles and units, because readers should not need to know our code to read a figure.
 Finally, we asked for a simple bar chart of all three criteria at 10,000 images, with the values written on the bars, because line plots across several sizes are hard to read for an audience without a technical background.
 Of all our instructions, naming the intended audience had the largest effect on the result.
-\todo{Team member experiences.}
 
 \subsection{Interpretation of the Results}\label{sec:ai7}
 For explaining the methods, the AI offered helpful everyday comparisons.
@@ -322,10 +319,9 @@ The AI produced a complete first draft in the LNCS template, with all eleven ref
 After one round of corrections, the AI reported that it had saved the changes, but our files were unchanged.
 When we asked whether it was sure, it checked, admitted that it had not verified the files before reporting success, and saved the changes correctly.
 From then on, we checked every reported edit in the files ourselves.
-\todo{Team member experiences.}
 
 \subsection{Reviewing}\label{sec:ai11}
-\todo{To be written after reviewing the other groups' papers.}
+\todo{Not sure what this section is about.}
 
 \subsection*{Lessons Learned}
 The AI saved us the most time on code, document structure and first drafts.
