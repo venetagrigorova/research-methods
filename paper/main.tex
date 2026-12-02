@@ -1,0 +1,348 @@
+% main.tex -- Research Methods WS2026, Exercise 2, Group 3
+% Springer LNCS template (llncs.cls 2.25). Compile: pdflatex main, bibtex main, pdflatex main, pdflatex main
+%
+% Page budget (assignment): 7 pages benchmark incl. references + 3 pages AI experiences
+% + 1 page poster (Appendix A) = 11 pages; list of prompts (Appendix B) without page limit.
+%
+\documentclass[runningheads]{llncs}
+%
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage[varvw]{newtxmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}   % no boxes around links
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+\urlstyle{rm}
+%
+\graphicspath{{images/}}
+% placeholder marker, remove before submission
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+%
+\usepackage{listings}
+\lstset{
+  basicstyle=\scriptsize\ttfamily,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  extendedchars=true,
+  literate={×}{{$\times$}}1 {–}{{--}}1 {→}{{$\rightarrow$}}1 {…}{{...}}3
+           {≈}{{$\approx$}}1 {≥}{{$\geq$}}1 {≫}{{$\gg$}}1 {χ}{{$\chi$}}1
+           {²}{{$^2$}}1 {É}{{\'E}}1 {⚠}{{(!)}}3 {️}{{}}0
+}
+
+\begin{document}
+%
+\title{Fast or Faithful?\\ Benchmarking PCA, t-SNE and UMAP for Visualizing High-Dimensional Data}
+\titlerunning{Fast or Faithful?}
+%
+\author{Veneta Grigorova \and Glent Rembeci \and Elsa Garcia Colorado \and Loreto Alca\~{n}iz Catalina}
+\authorrunning{V. Grigorova et al.}
+\institute{TU Wien, Vienna, Austria\\Research Methods WS2026, Group 3}
+%
+\maketitle
+%
+\begin{abstract}
+Dimensionality reduction methods turn high-dimensional data, such as images with hundreds of pixel values, into a two-dimensional map in which similar items lie close together.
+We benchmark three widely used methods: the linear PCA and the non-linear t-SNE and UMAP.
+Each method ran ten times on the scikit-learn digits dataset (1,797 images) and on MNIST subsets of 1,000 to 10,000 handwritten digits, on one laptop CPU core.
+We measured runtime, trustworthiness (how well the map keeps true neighbours) and 5-nearest-neighbour accuracy (how well the map separates the digits).
+At 10,000 images, PCA took 0.05\,s but reached only 41\,\% accuracy, UMAP took 7.2\,s and reached 94\,\%, and t-SNE took 39.7\,s and reached 95\,\%.
+The methods differed significantly on every metric and size (Friedman test, $p<0.001$ after Holm correction).
+UMAP's speed advantage over t-SNE grew with the data size, while t-SNE's quality lead stayed small.
+\keywords{Dimensionality reduction \and Data visualization \and Benchmark \and PCA \and t-SNE \and UMAP}
+\end{abstract}
+%
+% ======================================================================
+% PART 1: BENCHMARK (7 pages incl. references)
+% ======================================================================
+%
+\section{Introduction}\label{sec:intro}
+Many datasets describe each item with many numbers.
+A grey-scale image of $28\times28$ pixels, for example, is described by 784 pixel values.
+Each of these numbers is called a \emph{feature} or \emph{dimension}.
+Because people cannot look at 784 dimensions at once, \emph{dimensionality reduction} methods place every item as a dot on a two-dimensional (2D) \emph{map}, which can be shown as an ordinary scatter plot.
+A good map keeps similar items close together, so that groups in the data become visible.
+
+Many such methods exist, and they trade speed against faithfulness in different ways~\cite{espadoto2021}.
+We benchmark three widely used ones: principal component analysis (PCA)~\cite{pearson1901}, t-distributed stochastic neighbour embedding (t-SNE)~\cite{vandermaaten2008} and uniform manifold approximation and projection (UMAP)~\cite{mcinnes2018}.
+PCA is \emph{linear}: it can only rotate, stretch and flatten the data.
+t-SNE and UMAP are \emph{non-linear}: they can also bend the data to keep neighbours together.
+We compare them on runtime, trustworthiness and nearest-neighbour accuracy, and ask (1)~how the methods rank on speed and map quality, (2)~how runtime grows with the data size, and (3)~whether the differences are consistent across repeated runs.
+
+\section{Related Work}\label{sec:related}
+Van der Maaten and Hinton introduced t-SNE~\cite{vandermaaten2008}.
+On 6,000 MNIST images, it separated the digit classes almost perfectly.
+The original t-SNE needs time and memory that grow quadratically with the number of points~\cite{vandermaaten2008}.
+A later tree-based approximation, called Barnes-Hut, reduced the cost to $O(N\log N)$ for $N$ points~\cite{vandermaaten2014}.
+McInnes et al.\ introduced UMAP and reported visual quality competitive with t-SNE at much lower runtime~\cite{mcinnes2018}.
+
+Espadoto et al.\ compared a broad set of techniques on 18 datasets~\cite{espadoto2021}.
+Their metrics include trustworthiness~\cite{venna2001} and \emph{neighbourhood hit}, the share of a point's map neighbours with the same class label, which is close to our nearest-neighbour accuracy.
+t-SNE and UMAP were among the four best techniques, and PCA performed best among techniques that need no parameter tuning~\cite{espadoto2021}.
+Wang et al.\ found t-SNE arguably best on nearest-neighbour accuracy~\cite{wang2021}.
+They argued that t-SNE and UMAP both preserve \emph{local structure} (who is next to whom) well, but struggle with \emph{global structure} (how groups are arranged relative to each other)~\cite{wang2021}.
+Unlike both studies, which tried several settings per method, we use fixed defaults, a single laptop core, repeated runs on growing data and formal significance tests.
+
+\section{Data}\label{sec:data}
+We use two datasets of handwritten digits with labels 0 to 9.
+The methods never see the labels, which serve only to evaluate the maps.
+The \textbf{digits} dataset ships with scikit-learn~\cite{pedregosa2011} and works offline.
+It contains 1,797 images of $8\times8$ pixels (64 features) with values from 0 to 16, which we divide by 16.
+\textbf{MNIST}~\cite{lecun1998} contains 70,000 images of $28\times28$ pixels (784 features) with values from 0 to 255, which we divide by 255.
+We download it once through scikit-learn~\cite{pedregosa2011} and then load it from a local cache.
+To test scaling, we draw new random subsets of 1,000, 2,000, 5,000 and 10,000 images in each repeat.
+Within a repeat, we give all three methods the same subset.
+Unlike~\cite{vandermaaten2008}, we do not first compress the data with PCA, so every method sees the raw features.
+Fig.~\ref{fig:examples} shows one example of each digit from both datasets.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{dataset_examples.pdf}
+\caption{One example of each digit from the two datasets. Top: scikit-learn digits (8$\times$8 pixels). Bottom: MNIST (28$\times$28 pixels).}\label{fig:examples}
+\end{figure}
+
+\section{Methods: The Three Systems}\label{sec:methods}
+\textbf{PCA}~\cite{pearson1901} finds the straight directions along which the data vary most and projects every item onto the two most important ones.
+This resembles photographing an object's shadow from the angle where the shadow is most spread out.
+PCA needs a single matrix computation, without iterations.
+Because it is linear, classes that differ in curved ways can end up on top of each other.
+
+\textbf{t-SNE}~\cite{vandermaaten2008} first computes for every item how strongly each other item counts as its neighbour in the original data.
+The \emph{perplexity} setting, which we set to 30, roughly equals the number of neighbours each item considers.
+t-SNE then places all items in 2D and moves them over many iterations: neighbours attract each other, and all other points repel each other.
+Because exact repulsion is expensive, scikit-learn uses the Barnes-Hut approximation, which treats distant groups of points as single blocks~\cite{vandermaaten2014}.
+
+\textbf{UMAP}~\cite{mcinnes2018} connects every item to its \texttt{n\_neighbors} closest items (we use 15), using a fast approximate search on larger datasets.
+It then optimises the 2D layout so that connected items lie close together.
+To push items apart, it uses only a few randomly chosen other items per step, not all of them.
+The \texttt{min\_dist} setting (0.1) controls how tightly items may be packed.
+PCA and t-SNE come from scikit-learn~1.9.1~\cite{pedregosa2011}, UMAP from umap-learn~0.6.0~\cite{mcinnes2018}; all other settings are library defaults.
+
+
+\section{Benchmark Design}\label{sec:design}
+\textbf{Runtime} is the time in seconds that a method needs to compute the map, measured with Python's \texttt{perf\_counter}.
+Lower is better.
+
+\textbf{Trustworthiness}~\cite{venna2001} asks whether the neighbours a reader sees in the map are real neighbours in the original data.
+For every point, we take its $k=10$ nearest dots in the map.
+Each of them that is not among the point's 10 true nearest neighbours adds a penalty, which grows with how far away that dot really is.
+A score of 1 means that all map neighbours are genuine.
+To limit memory use, we compute it on at most 5,000 random points, which affects only the 10,000-image subsets.
+
+\textbf{Nearest-neighbour accuracy} measures how well the map separates the digits.
+A \emph{$k$-nearest-neighbour (kNN) classifier} guesses an item's label by a majority vote of its $k=5$ closest dots in the map.
+We use \emph{5-fold cross-validation}: the data are split into five parts, and each part is guessed using only the other four, so that an item never votes for itself.
+We report the share of correct guesses.
+
+\textbf{Protocol.}
+Each configuration runs ten times.
+Repeat~$r$ uses the random \emph{seed} $42+r$; a seed fixes all random choices, so a run can be repeated exactly.
+UMAP compiles parts of its code on first use, so we run it once on 500 and 5,000 images before measuring.
+Each method, and the numerical libraries beneath it, may use only one CPU core.
+We used one laptop for all runs (MacBook Pro 14-inch, Nov 2024, Apple M4, 16\,GB RAM; macOS 27.2.1) with Python~3.13.2, NumPy~2.5.3, SciPy~1.18.1 and numba~0.68.1.
+The Jupyter notebook and the exact package versions are provided with this paper.
+
+\textbf{Statistics.}
+We report the \emph{median} of the ten runs (the middle value) and the \emph{interquartile range} (IQR, the range of the middle half).
+To test whether the methods differ, we use the \emph{Friedman test}~\cite{friedman1937}.
+It ranks the three methods within each repeat and checks whether the rankings agree across repeats more than chance would allow.
+Because it uses only ranks, it does not assume normally distributed data.
+We run one test per metric and dataset size, 15 tests in total.
+The \emph{p-value} is the probability of rankings at least this consistent if all methods were equally good; we call $p<0.05$ significant and apply the \emph{Holm correction}~\cite{holm1979} for running 15 tests.
+\emph{Kendall's W} ranges from 0 (no agreement between repeats) to 1 (the same ranking in every repeat).
+
+\section{Results}\label{sec:results}
+\textbf{The maps.}
+Fig.~\ref{fig:embeddings} shows the maps of the digits dataset from the first repeat.
+In the PCA map, most digits overlap; only a few, such as 0, 4 and 6, lie partly apart.
+t-SNE and UMAP both form ten clearly separated groups, and UMAP packs each group more tightly.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{embeddings_digits.pdf}
+\caption{2D maps of the digits dataset (1,797 images, 64 features). Each dot is one image, coloured by its true digit; boxed numbers mark the median position of each digit. Axes have no units; only the relative positions matter.}\label{fig:embeddings}
+\end{figure}
+
+\textbf{Runtime and scaling.}
+Fig.~\ref{fig:runtime} shows runtime on a logarithmic scale, where each grid line is ten times the previous one.
+The ten repeats lie very close together, so the differences are not caused by noise.
+PCA was between 100 and more than 1,000 times faster than the other two methods.
+UMAP was 3.0 times faster than t-SNE on digits (1.4\,s versus 4.1\,s), 2.7 times faster at 1,000 MNIST images and 5.5 times faster at 10,000.
+From 1,000 to 10,000 images, ten times more data, UMAP's runtime rose about nine times (0.78\,s to 7.2\,s) and t-SNE's about 19 times (2.1\,s to 39.7\,s).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{runtime.pdf}
+\caption{Runtime per dataset and size (log scale). Faint dots are single repeats; large markers are medians with interquartile ranges, which are mostly smaller than the markers.}\label{fig:runtime}
+\end{figure}
+
+\textbf{Map quality.}
+Fig.~\ref{fig:quality} shows both quality metrics.
+On MNIST, PCA stayed at a trustworthiness of about 0.74 and a kNN accuracy of 40--42\,\% at every size; on digits, it reached 0.83 and 63\,\%.
+t-SNE reached a trustworthiness of 0.96--0.98 on MNIST and UMAP 0.95--0.96.
+t-SNE scored higher than UMAP in every repeat at every size.
+For both non-linear methods, kNN accuracy rose with the data size: from 86\,\% to 95\,\% for t-SNE and from 84\,\% to 94\,\% for UMAP.
+On MNIST, t-SNE led by under 3 percentage points and won 9 or 10 of the 10 repeats at each size.
+On digits, the two were tied (98.9\,\% versus 98.8\,\%): t-SNE won 5 repeats, UMAP 3, and 2 were exact ties.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{quality.pdf}
+\caption{Map quality per dataset and size. (a)~Trustworthiness with $k=10$. (b)~Accuracy of a 5-nearest-neighbour classifier in the 2D map, with 5-fold cross-validation. Markers as in Fig.~\ref{fig:runtime}.}\label{fig:quality}
+\end{figure}
+
+\textbf{Statistical tests.}
+All 15 Friedman tests were significant (uncorrected $p\le0.0004$, Holm-corrected $p\le0.0007$).
+Kendall's W was 1.0 in 12 of the 15 cells, including every runtime and trustworthiness cell: the methods ranked in the same order in all ten repeats.
+In the remaining three kNN cells (digits, and MNIST with 1,000 and 5,000 images; $W=0.80$ to $0.91$), t-SNE and UMAP swapped places in some repeats, while PCA was always last.
+\section{Discussion}\label{sec:discussion}
+Our results agree with earlier studies.
+As in the original t-SNE paper~\cite{vandermaaten2008}, t-SNE separated the MNIST digits clearly.
+As in the benchmark by Espadoto et al.~\cite{espadoto2021}, t-SNE and UMAP produced much better maps than PCA, and as reported by Wang et al.~\cite{wang2021}, t-SNE scored highest on nearest-neighbour accuracy.
+
+The speed difference between UMAP and t-SNE grows with the amount of data.
+In our tests, UMAP was 5.5 times faster than t-SNE at 10,000 images.
+On the full MNIST dataset of 70,000 images, other studies report even larger gaps of about 17 times~\cite{mcinnes2018} and about 12 times~\cite{wang2021}.
+With ten times more data, UMAP needed about nine times longer, which matches the almost linear growth reported by its authors~\cite{mcinnes2018}.
+t-SNE needed about 19 times longer, somewhat more than the roughly 13 times expected for the faster version that scikit-learn uses~\cite{vandermaaten2014}.
+
+t-SNE's advantage in map quality was small.
+It appeared in almost every repeat, but amounted to less than 3 percentage points of nearest-neighbour accuracy and about 0.02 in trustworthiness.
+We measured it only by looking at each point's 5 or 10 closest neighbours, so our results show a small advantage at this very local level.
+McInnes et al.\ report that the advantage disappears when larger neighbourhoods are considered~\cite{mcinnes2018}.
+
+On the small digits dataset, the choice between t-SNE and UMAP made almost no difference: both reached about 99\,\% nearest-neighbour accuracy and finished within seconds.
+On the harder MNIST images, t-SNE kept a small lead even with only 1,000 images (86\,\% versus 84\,\%).
+
+In practice, UMAP is a sensible default for exploring large datasets, because it comes close to t-SNE's quality and its speed advantage grows with the data.
+t-SNE is worth the extra time when the dataset is small and the cleanest possible groups matter.
+PCA is useful for a quick first look: it is almost instant and needs no settings, but it cannot separate classes such as these digits.
+When reading t-SNE and UMAP maps, readers should pay attention to which points sit next to each other, not to the distances between groups or their sizes, because these methods do not preserve them reliably~\cite{espadoto2021,wang2021}.
+
+\subsection{Limitations}\label{sec:limitations}
+Our metrics capture only local structure, so we cannot confirm or refute claims about global structure~\cite{mcinnes2018,wang2021}.
+All runs used one laptop, one CPU core, fixed default settings, raw pixels and at most 10,000 images, whereas other studies tried several settings per method~\cite{espadoto2021,wang2021}.
+Absolute times and the size of the gaps depend on these choices; the rankings and trends are more likely to carry over.
+
+\subsection{Further Ideas}\label{sec:further}
+Future work could add a global-structure metric~\cite{mcinnes2018,wang2021}, test larger neighbourhoods~\cite{mcinnes2018}, run the full MNIST dataset on several cores, tune the settings of each method~\cite{espadoto2021}, and test other kinds of data, such as text or gene expression data.
+
+\section{Conclusion}\label{sec:conclusion}
+We compared one linear method (PCA) and two non-linear methods (t-SNE and UMAP) for reducing high-dimensional data to 2D.
+The data were the scikit-learn digits dataset (1,797 images) and MNIST subsets of 1,000 to 10,000 images, with ten runs per configuration on a single laptop core.
+At 10,000 images, PCA finished in 0.05\,s but kept the fewest neighbours (trustworthiness 0.74, kNN accuracy 41\,\%).
+UMAP took 7.2\,s and reached 0.96 and 94\,\%; t-SNE took 39.7\,s and reached 0.98 and 95\,\%.
+The methods differed significantly on every metric and size (Friedman test, $p<0.001$ after Holm correction for 15 tests).
+UMAP's speed advantage grew from 2.7 times at 1,000 images to 5.5 times at 10,000, and on the small digits dataset t-SNE and UMAP tied in accuracy.
+No single method is best: UMAP is the sensible default for large datasets, t-SNE suits small data where local detail matters most, and PCA remains a fast first look.
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+% ======================================================================
+% PART 2: AI EXPERIENCES (max. 3 pages), one subsection per step 1--11
+% Replace the existing \section{AI Experiences} ... block in main.tex with this.
+% \todo{} is defined in the preamble of main.tex.
+% ======================================================================
+\section{AI Experiences}\label{sec:ai}
+We used AI assistants in every step of this project, from choosing the topic to writing this paper.
+This section describes, step by step, what the AI contributed, where it fell short and what we changed as a result.
+One pattern ran through all steps: the AI tended to add complexity, and we repeatedly had to tell it to keep things simple and to write for an audience with different backgrounds.
+\todo{Each team member: add 1--2 sentences on your own use of AI, e.g.\ which tool you used and for which steps.}
+
+\subsection{Selection of the Topic}\label{sec:ai1}
+We first asked the AI for an easy topic within our group theme, and it proposed comparing PCA, t-SNE and UMAP on handwritten digits.
+We then described our own idea more precisely, one linear and two non-linear methods that run live on a laptop with an offline dataset, and the AI picked the same three methods and datasets.
+The more constraints a prompt contained, the more directly usable the answer was.
+\todo{Team member experiences.}
+
+\subsection{Selection of the Systems}\label{sec:ai2}
+The AI suggested PCA as a fast linear baseline and t-SNE and UMAP as the two non-linear methods.
+It named a library for each and proposed Isomap as a fallback in case UMAP could not be installed.
+It also raised fairness issues early, for example keeping the hyperparameters fixed and giving every method the same number of CPU cores.
+\todo{Team member experiences.}
+
+\subsection{Selection of the Criteria}\label{sec:ai3}
+The AI first suggested six possible criteria: runtime, peak memory, trustworthiness, nearest-neighbour accuracy, global structure (Spearman correlation of pairwise distances) and stability across random seeds.
+We measured five of them in the full benchmark and left out stability, which would have needed extra code to compare the maps from different runs.
+We then reduced the five to three.
+We dropped memory because the measurement was not reliable: Python's \texttt{tracemalloc} also counted memory that UMAP reserved but never used, so it reported about 1\,GB, while the actual RAM use was only 20--45\,MB.
+We dropped the Spearman correlation to keep the project focused and easy to present to a mixed audience.
+The remaining three criteria answer the two questions a user of these methods cares about: how fast a method is and how good its map is.
+They are standard in the literature~\cite{venna2001,espadoto2021}, were measured reliably and are easy to explain.
+They were also the core criteria the AI had recommended from the start.
+
+\subsection{Literature Research}\label{sec:ai4}
+The AI found ten references and provided their full bibliographic details.
+An eleventh, on the faster t-SNE algorithm~\cite{vandermaaten2014}, was added later when we compared our runtime results with the literature.
+We needed it because scikit-learn uses this faster version, so the original t-SNE paper alone could not explain how our runtimes grew.
+We replaced one suggested source, a short online article, with a journal study~\cite{wang2021}, because the study is peer-reviewed and supports several of our points at once: local versus global structure, nearest-neighbour accuracy and runtime on MNIST.
+We compared the figures the AI quoted from the UMAP paper~\cite{mcinnes2018}, such as runtimes and accuracies, with the paper itself and found no major discrepancies.
+For the claims about the two benchmark studies~\cite{espadoto2021,wang2021}, we asked the AI to name the section, table or figure each claim came from.
+All claims used in this paper were confirmed.
+One further claim, about which method has the best overall quality in~\cite{espadoto2021}, was narrower in the paper than in the AI's summary; we left it out because the paper does not support it in the general form the AI gave.
+
+\subsection{Implementation}\label{sec:ai5}
+We gave the AI a detailed specification: the datasets and sizes, the method settings, the metrics, ten repeats with fixed seeds, a warm-up run for UMAP and a quick mode for the live demo.
+It wrote the Jupyter notebook and tested it in quick mode before handing it over.
+At our request, it also pinned all package versions and wrote a setup script, so that the environment can be rebuilt exactly.
+Beyond what we asked, it limited the numerical libraries to one thread, so that PCA could not silently use more cores than the other methods, and recorded the library versions in every row of the results file.
+It also added a setting, \texttt{REUSE\_RESULTS}, that loads saved results instead of running the benchmark.
+Had we left it switched on, the live demo would have displayed old numbers without running anything.
+
+\subsection{Graphical Representation of the Measured Values}\label{sec:ai6}
+The first plots only appeared inside the notebook, so we asked the AI to export them as image files, which we needed for the paper and the poster.
+We replaced variable names such as \texttt{runtime\_s} with plain titles and units, because readers should not need to know our code to read a figure.
+Finally, we asked for a simple bar chart of all three criteria at 10,000 images, with the values written on the bars, because line plots across several sizes are hard to read for an audience without a technical background.
+Of all our instructions, naming the intended audience had the largest effect on the result.
+\todo{Team member experiences.}
+
+\subsection{Interpretation of the Results}\label{sec:ai7}
+For explaining the methods, the AI offered helpful everyday comparisons.
+PCA was described as a shadow, t-SNE as a seating plan at a party, and UMAP as the same seating plan built from close friends and a few randomly chosen strangers.
+It also added a multiple-testing correction and an effect size to our significance test without being asked, and offered further pairwise tests, which we declined with the instruction ``keep it simple''.
+Its interpretation of the numbers was less reliable.
+It described the nearest-neighbour accuracy metric incorrectly, presented a guess about what PCA captures (stroke thickness and slant) as a finding, and stated that t-SNE outperforms UMAP although the two were tied on the digits dataset.
+It also repeatedly wrote that the ranking was consistent across all metrics, which contradicted our own results.
+When we asked an AI to recheck numbers from an earlier answer, two of its corrections were wrong; the original values had been computed differently, but correctly.
+We therefore verified every number against our data ourselves, including numbers that an AI had already checked.
+
+\subsection{Conclusion}\label{sec:ai8}
+We asked the AI what a reader should conclude, based only on the practical takeaway from the discussion and without new information, so that it could not introduce claims we had not checked.
+It drafted the recommendations itself: UMAP as the default for large datasets, t-SNE for small data where local detail matters, and PCA for a quick first look.
+We added an opening summary of the setup and the key numbers, because readers who skip to the conclusion should still see what was measured.
+We also removed the claim that the ranking was consistent across all metrics once more, and rewrote the bullet points as continuous prose, as is usual in an academic paper.
+
+\subsection{Creation of the Poster}\label{sec:ai9}
+\todo{To be written by the team members who create the poster: which AI tools were used, what worked, what went wrong and what was changed.}
+
+\subsection{Writing the Report}\label{sec:ai10}
+The AI produced a complete first draft in the LNCS template, with all eleven references cited in the text.
+After one round of corrections, the AI reported that it had saved the changes, but our files were unchanged.
+When we asked whether it was sure, it checked, admitted that it had not verified the files before reporting success, and saved the changes correctly.
+From then on, we checked every reported edit in the files ourselves.
+\todo{Team member experiences.}
+
+\subsection{Reviewing}\label{sec:ai11}
+\todo{To be written after reviewing the other groups' papers.}
+
+\subsection*{Lessons Learned}
+The AI saved us the most time on code, document structure and first drafts.
+It was least reliable on details: it sometimes described a metric incorrectly and overstated results.
+When writing the paper, it once reported changes as saved that were not in our files, so we checked every reported edit ourselves.
+One overstatement reappeared in later drafts after we had corrected it, so we re-read every new version in full rather than only the parts we had asked to change.
+Prompts worked best when they set explicit limits, such as ``keep it simple'', ``answer in the chat only'', ``do not rerun the benchmark'', ``use only these references'' or ``are you sure you made the changes?''.
+\todo{Team members: add your own lessons learned.}
+\appendix
+\clearpage
+\section{Poster}\label{app:poster}
+\todo{Insert poster.}
+
+% B: all prompts, no page limit
+\clearpage
+\section{List of Prompts}\label{app:prompts}
+The full chat with the AI, including all prompts, is reproduced below.
+%\lstinputlisting{veneta-prompts.txt}
+
+\end{document}
