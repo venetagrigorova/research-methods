@@ -1,17 +1,57 @@
-# PCA vs t-SNE vs UMAP benchmark
+# Fast or Faithful? Benchmarking PCA, t-SNE and UMAP
 
-## Setup (once)
+## What we are testing
 
-**Mac / Linux:**
+Many datasets describe each item with hundreds of numbers. A handwritten digit image of
+28 × 28 pixels, for example, is 784 numbers. People can't look at 784 dimensions, so
+**dimensionality reduction** methods turn every item into one dot on a flat 2D map.
+A good map puts similar items close together.
+
+We compare three widely used methods that do this:
+
+- **PCA**: fast and simple (linear).
+- **t-SNE**: known for very clean maps, but slow.
+- **UMAP**: a newer method that aims for t-SNE's quality at a lower cost.
+
+We measure three things:
+
+1. **Runtime**: how long a method takes (seconds).
+2. **Trustworthiness**: are neighbours on the map really similar in the original data? (0 to 1)
+3. **5-NN accuracy**: can you guess an image's digit from its 5 closest dots on the map? (%)
+
+We use two datasets of handwritten digits: the small scikit-learn **digits** dataset
+(1,797 images, works offline) and random samples of 1,000 to 10,000 images from **MNIST**,
+to see how the methods scale. Every setting is repeated 10 times, and a Friedman test
+checks whether the differences are real or just chance.
+
+## What's in this folder
+
+| File | What it is |
+|---|---|
+| `dr_benchmark.ipynb` | The benchmark notebook |
+| `requirements.txt`, `setup_env.sh` | Exact package versions and a setup script |
+| `results_full.csv` | Raw results of the full benchmark, one row per run |
+| `results_full_summary.csv` | Median and spread per method and dataset size |
+| `stats.csv` | Friedman test results |
+| `figures_full/` | Plots as PNG files |
+| `paper/` | The paper (LaTeX) |
+
+`results_full.csv` also contains peak memory and a distance correlation, which we
+measured but did not use in the paper (see its limitations section).
+
+## How to run it
+
+### 1. Set up (once)
+
+You need **Python 3.13**. On a Mac, install it with `brew install python@3.13` if needed.
+
+**Mac / Linux**, in a terminal in this folder:
 
 ```bash
-cd "<this folder>"
 bash setup_env.sh
 ```
 
-This creates a Python 3.13 environment in `~/.venvs/dr-benchmark`, installs the exact package versions from `requirements.txt`, registers a Jupyter kernel called **"Python 3.13 (dr-benchmark)"**, and caches MNIST so the notebook runs offline afterwards.
-
-**Windows (PowerShell):**
+**Windows** (PowerShell, in this folder):
 
 ```powershell
 py -3.13 -m venv $HOME\.venvs\dr-benchmark
@@ -19,29 +59,32 @@ py -3.13 -m venv $HOME\.venvs\dr-benchmark
 & $HOME\.venvs\dr-benchmark\Scripts\python -m ipykernel install --user --name dr-benchmark --display-name "Python 3.13 (dr-benchmark)"
 ```
 
-**Intel Macs:** `numba==0.68.1` has no Intel-Mac build, so `requirements.txt` won't install there. Run the benchmark on an Apple Silicon Mac, Windows or Linux instead. Pinning older versions would change the results.
+This installs the exact package versions we used and downloads MNIST once, so the
+notebook works offline afterwards. (It doesn't work on older Intel Macs; use another laptop.)
 
-## Run
+### 2. Open the notebook
 
 ```bash
 ~/.venvs/dr-benchmark/bin/jupyter lab dr_benchmark.ipynb
 ```
 
-Select the **"Python 3.13 (dr-benchmark)"** kernel. Set `QUICK = True` for the demo (~1–2 min) or `QUICK = False` for the full benchmark (~30 min).
+Choose the kernel **"Python 3.13 (dr-benchmark)"**, then run all cells.
 
-Metrics: runtime, trustworthiness (k = 10), 5-NN accuracy in 2D. Outputs:
+### 3. Choose what to run
 
-| | full mode | quick mode |
-|---|---|---|
-| one row per run | `results_full.csv` | `results_quick.csv` |
-| median / IQR per method | `results_full_summary.csv` | `results_quick_summary.csv` |
-| Friedman tests | `stats.csv` | `stats_quick.csv` |
-| plots (PNG) | `figures_full/` | `figures_quick/` |
+Two settings at the top of the notebook control this:
 
-Quick mode never overwrites the full results. Its Friedman tests are flagged as unreliable: with only 2 repeats and 3 methods, p can't go below 0.135.
+| Goal | `QUICK` | `REUSE_RESULTS` | Time |
+|---|---|---|---|
+| **Live demo** (really runs, small data, 2 repeats) | `True` | `False` | ~2 min |
+| **Show our saved results** and remake plots and stats | `False` | `True` | ~15 s |
+| **Run the full benchmark again** (10 repeats, up to 10,000 images) | `False` | `False` | ~30–40 min |
 
-## Repeatability notes
+Quick mode saves to separate files (`results_quick.csv`, `figures_quick/`), so it never
+overwrites the full results.
 
-- All package versions are pinned. The notebook also writes the versions it actually ran with into every row of the results CSV, so a result can always be traced back to its environment.
-- Seeds are fixed (`BASE_SEED = 42`). Quality metrics and embeddings should come out identical on the same machine. Across different CPUs they can differ in the last decimals because of floating-point differences.
-- Runtimes depend on the machine. Compare methods within one machine, and report which laptop the numbers came from (CPU model, RAM). Close other apps and keep the laptop plugged in during the full run.
+## Good to know
+
+- Runtimes depend on the laptop. Our results come from a MacBook Pro (Apple M4, 16 GB RAM).
+  For a full run, close other apps and keep the laptop plugged in.
+- Seeds are fixed, so the quality numbers come out the same on the same machine.
