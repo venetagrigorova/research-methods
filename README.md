@@ -24,6 +24,27 @@ We use two datasets of handwritten digits: the small scikit-learn **digits** dat
 to see how the methods scale. Every setting is repeated 10 times, and a Friedman test
 checks whether the differences are real or just chance.
 
+![One example of each digit from the two datasets](figures_full/dataset_examples.png)
+
+*One example of each digit. Top: scikit-learn digits (8 × 8 pixels). Bottom: MNIST (28 × 28 pixels).*
+
+## Results at a glance
+
+**What the maps look like.** Each dot is one image, coloured by its digit. PCA mixes the
+digits together; t-SNE and UMAP form ten clear groups.
+
+![2D maps of the digits dataset made by PCA, t-SNE and UMAP](figures_full/embeddings_digits.png)
+
+**All three criteria at 10,000 MNIST images.** UMAP comes close to t-SNE's quality while
+being about 5× faster. PCA is almost instant but keeps far fewer true neighbours.
+
+![Runtime, trustworthiness and 5-NN accuracy at 10,000 images](figures_full/overview_n10000.png)
+
+**How runtime grows with more data** (log scale: each grid line is 10× the one below).
+With 10× more images, UMAP takes about 9× longer and t-SNE about 19× longer.
+
+![Runtime per dataset and size](figures_full/runtime_s.png)
+
 ## What's in this folder
 
 | File | What it is |
