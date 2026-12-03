@@ -99,7 +99,7 @@ Fig.~\ref{fig:examples} shows one example of each digit from both datasets.
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{dataset_examples.pdf}
+\includegraphics[width=\textwidth]{dataset_examples.png}
 \caption{One example of each digit from the two datasets. Top: scikit-learn digits (8$\times$8 pixels). Bottom: MNIST (28$\times$28 pixels).}\label{fig:examples}
 \end{figure}
 
@@ -161,7 +161,7 @@ t-SNE and UMAP both form ten clearly separated groups, and UMAP packs each group
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{embeddings_digits.pdf}
+\includegraphics[width=\textwidth]{embeddings_digits.png}
 \caption{2D maps of the digits dataset (1,797 images, 64 features). Each dot is one image, coloured by its true digit; boxed numbers mark the median position of each digit. Axes have no units; only the relative positions matter.}\label{fig:embeddings}
 \end{figure}
 
@@ -174,7 +174,7 @@ From 1,000 to 10,000 images, ten times more data, UMAP's runtime rose about nine
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{runtime.pdf}
+\includegraphics[width=\textwidth]{runtime.png}
 \caption{Runtime per dataset and size (log scale). Faint dots are single repeats; large markers are medians with interquartile ranges, which are mostly smaller than the markers.}\label{fig:runtime}
 \end{figure}
 
@@ -189,7 +189,7 @@ On digits, the two were tied (98.9\,\% versus 98.8\,\%): t-SNE won 5 repeats, UM
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{quality.pdf}
+\includegraphics[width=\textwidth]{quality.png}
 \caption{Map quality on MNIST subsets of 1,000 to 10,000 images (median of 10 repeats; the short vertical bars show the spread). (a)~Trustworthiness with $k=10$. (b)~Accuracy of a 5-nearest-neighbour classifier in the 2D map, with 5-fold cross-validation. Results for the digits dataset are given in the text.}\label{fig:quality}
 \end{figure}
 
